@@ -1,0 +1,30 @@
+dataset: gov.lineage
+kind: table
+zone: gov
+owner: platform
+description: >-
+  Observed lineage as an edge list. The OpenLineage listener on every Spark driver records what
+  each job actually read and wrote; make lineage loads those events. Dataset edges link
+  source dataset -> job -> target dataset; column edges link source column -> target column.
+source:
+  name: OpenLineage Spark listener (LINEAGE_DIR on the driver)
+  url: https://openlineage.io/docs/integrations/spark/
+  license: n/a
+classification: internal
+retention_days: 90
+access: {read: [engineer, analyst]}
+partitioned_by:
+  - {name: event_date, type: date, description: Local date of the event (America/New_York)}
+columns:
+  - {name: event_time, type: timestamp, nullable: false, description: Time of the latest event for this job in the run}
+  - {name: spark_app_id, type: string, description: Spark application ID (joins gov.job_runs.spark_app_id)}
+  - {name: run_id, type: string, nullable: false, description: OpenLineage run ID of the Spark application}
+  - {name: job, type: string, nullable: false, description: "OpenLineage job: <app>.<operation>.<target>"}
+  - {name: status, type: string, description: "Latest event type for the job: START, RUNNING, COMPLETE, FAIL or ABORT"}
+  - {name: level, type: string, nullable: false, description: dataset or column}
+  - {name: source, type: string, nullable: false, description: "Dataset edges: input dataset or the job. Column edges: <dataset>.<column>"}
+  - {name: target, type: string, nullable: false, description: "Dataset edges: the job or output dataset. Column edges: <dataset>.<column>"}
+  - {name: transformation, type: string, description: "Column edges: how the target derives from the source, e.g. DIRECT/IDENTITY"}
+quality:
+  - {rule: accepted_values, column: level, values: [dataset, column]}
+  - {rule: accepted_values, column: status, values: [START, RUNNING, COMPLETE, FAIL, ABORT, OTHER]}

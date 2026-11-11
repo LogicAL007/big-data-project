@@ -1,0 +1,25 @@
+dataset: gov.platform_check
+kind: table
+zone: gov
+owner: platform
+description: >-
+  Cluster participation evidence. Every run of the platform check writes rows from tasks
+  on every executor, so the table shows which machines wrote to the lake and when.
+source: {name: uber_nyc.checks.data_platform, license: n/a}
+classification: public
+retention_days: 90
+access: {read: [engineer, analyst, viewer]}
+partitioned_by:
+  - {name: run_date, type: date}
+columns:
+  - {name: run_id, type: string, nullable: false}
+  - {name: partition_id, type: int, nullable: false}
+  - {name: executor_host, type: string, nullable: false, description: Hostname of the worker that ran the task}
+  - {name: executor_ip, type: string}
+  - {name: os, type: string}
+  - {name: python, type: string}
+  - {name: records, type: bigint, description: Records processed by the task}
+  - {name: written_at, type: timestamp, nullable: false}
+quality:
+  - {rule: not_null, columns: [run_id, executor_host, written_at]}
+  - {rule: range, column: records, min: 0}

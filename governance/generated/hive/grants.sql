@@ -1,0 +1,13 @@
+SET ROLE ADMIN;
+GRANT SELECT ON TABLE gov.catalog TO ROLE engineer;
+GRANT SELECT ON TABLE gov.catalog TO ROLE analyst;
+GRANT SELECT ON TABLE gov.catalog TO ROLE viewer;
+GRANT SELECT ON TABLE gov.job_runs TO ROLE engineer;
+GRANT SELECT ON TABLE gov.job_runs TO ROLE analyst;
+GRANT SELECT ON TABLE gov.lineage TO ROLE engineer;
+GRANT SELECT ON TABLE gov.lineage TO ROLE analyst;
+GRANT SELECT ON TABLE gov.platform_check TO ROLE engineer;
+GRANT SELECT ON TABLE gov.platform_check TO ROLE analyst;
+GRANT SELECT ON TABLE gov.platform_check TO ROLE viewer;
+GRANT SELECT ON TABLE gov.sources TO ROLE engineer;
+GRANT SELECT ON TABLE gov.sources TO ROLE analyst;

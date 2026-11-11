@@ -1,0 +1,29 @@
+dataset: gov.catalog
+kind: table
+zone: gov
+owner: platform
+description: Data catalog generated from the contracts.
+source: {name: governance/contracts, license: n/a}
+classification: public
+retention_days: 0
+access: {read: [engineer, analyst, viewer]}
+columns:
+  - {name: dataset, type: string, nullable: false}
+  - {name: kind, type: string, description: table or stream}
+  - {name: zone, type: string}
+  - {name: owner, type: string}
+  - {name: description, type: string}
+  - {name: classification, type: string, description: Highest classification of any column}
+  - {name: sensitive_columns, type: array<string>}
+  - {name: column_count, type: int}
+  - {name: retention_days, type: int, description: 0 means keep forever}
+  - {name: freshness_sla_minutes, type: int}
+  - {name: readers, type: array<string>, description: Roles granted read access}
+  - {name: source_name, type: string}
+  - {name: source_url, type: string}
+  - {name: license, type: string}
+  - {name: quality_rules, type: int}
+  - {name: contract_sha256, type: string, description: Hash of the contract file version applied}
+  - {name: applied_at, type: timestamp}
+quality:
+  - {rule: unique, columns: [dataset]}

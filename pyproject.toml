@@ -1,0 +1,13 @@
+[project]
+name = "uber-nyc-bigdata"
+version = "0.1.0"
+description = "COMP-5012 Big Data final project: Uber NYC pipeline on a multi-machine PySpark cluster"
+requires-python = ">=3.11,<3.12"
+dependencies = []
+
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/uber_nyc"]
