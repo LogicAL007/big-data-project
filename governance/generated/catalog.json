@@ -1,0 +1,132 @@
+[
+  {
+    "dataset": "gov.catalog",
+    "kind": "table",
+    "zone": "gov",
+    "owner": "platform",
+    "description": "Data catalog generated from the contracts.",
+    "classification": "public",
+    "sensitive_columns": [],
+    "column_count": 17,
+    "retention_days": 0,
+    "freshness_sla_minutes": null,
+    "readers": [
+      "engineer",
+      "analyst",
+      "viewer"
+    ],
+    "source_name": "governance/contracts",
+    "source_url": null,
+    "license": "n/a",
+    "quality_rules": 1,
+    "contract_sha256": "eee92ba1f2e7e77cc468f761f0b9270a966a44784eed22a9feec44e2b72ee22d"
+  },
+  {
+    "dataset": "gov.job_runs",
+    "kind": "table",
+    "zone": "gov",
+    "owner": "platform",
+    "description": "Audit trail. One row per Spark job run, written by uber_nyc.governance.audit.audited_run.",
+    "classification": "internal",
+    "sensitive_columns": [],
+    "column_count": 18,
+    "retention_days": 365,
+    "freshness_sla_minutes": null,
+    "readers": [
+      "engineer",
+      "analyst"
+    ],
+    "source_name": "internal",
+    "source_url": null,
+    "license": "n/a",
+    "quality_rules": 3,
+    "contract_sha256": "be1d3b276fb93907c6615857414930e04a4346358823023b0ac0240fb7116490"
+  },
+  {
+    "dataset": "gov.lineage",
+    "kind": "table",
+    "zone": "gov",
+    "owner": "platform",
+    "description": "Observed lineage as an edge list. The OpenLineage listener on every Spark driver records what each job actually read and wrote; make lineage loads those events. Dataset edges link source dataset -> job -> target dataset; column edges link source column -> target column.",
+    "classification": "internal",
+    "sensitive_columns": [],
+    "column_count": 10,
+    "retention_days": 90,
+    "freshness_sla_minutes": null,
+    "readers": [
+      "engineer",
+      "analyst"
+    ],
+    "source_name": "OpenLineage Spark listener (LINEAGE_DIR on the driver)",
+    "source_url": "https://openlineage.io/docs/integrations/spark/",
+    "license": "n/a",
+    "quality_rules": 2,
+    "contract_sha256": "e6552c9455b3bee6ab790d65c8545c7a3e87e459dfdf19f0e6cddb4f313121a8"
+  },
+  {
+    "dataset": "gov.platform_check",
+    "kind": "table",
+    "zone": "gov",
+    "owner": "platform",
+    "description": "Cluster participation evidence. Every run of the platform check writes rows from tasks on every executor, so the table shows which machines wrote to the lake and when.",
+    "classification": "public",
+    "sensitive_columns": [],
+    "column_count": 9,
+    "retention_days": 90,
+    "freshness_sla_minutes": null,
+    "readers": [
+      "engineer",
+      "analyst",
+      "viewer"
+    ],
+    "source_name": "uber_nyc.checks.data_platform",
+    "source_url": null,
+    "license": "n/a",
+    "quality_rules": 2,
+    "contract_sha256": "218e42ef3c42bb0a3e460a26bb29f7e6656684db751b63e6d653e44dbd5661ba"
+  },
+  {
+    "dataset": "gov.sources",
+    "kind": "table",
+    "zone": "gov",
+    "owner": "platform",
+    "description": "Provenance manifest. One row per retrieved source file or API pull (URL, license, checksum, size).",
+    "classification": "internal",
+    "sensitive_columns": [],
+    "column_count": 9,
+    "retention_days": 365,
+    "freshness_sla_minutes": null,
+    "readers": [
+      "engineer",
+      "analyst"
+    ],
+    "source_name": "internal",
+    "source_url": null,
+    "license": "n/a",
+    "quality_rules": 2,
+    "contract_sha256": "98281deda82b6790e1d9becd26f1e3ecbec1d373fd20aaa29742bcb19bc37f49"
+  },
+  {
+    "dataset": "uber.pickups",
+    "kind": "stream",
+    "zone": "stream",
+    "owner": "ingest",
+    "description": "Replayed Uber pickups (2014 lat/lon and 2015 zone-based files), re-stamped to wall-clock time by the replay producer. The original pickup time is kept in orig_pickup_ts.",
+    "classification": "sensitive:location",
+    "sensitive_columns": [
+      "lat",
+      "lon"
+    ],
+    "column_count": 9,
+    "retention_days": 2,
+    "freshness_sla_minutes": 5,
+    "readers": [
+      "engineer"
+    ],
+    "source_name": "FiveThirtyEight uber-tlc-foil-response",
+    "source_url": "https://github.com/fivethirtyeight/uber-tlc-foil-response",
+    "license": "Public records (NYC TLC FOIL response), redistributed by FiveThirtyEight",
+    "quality_rules": 6,
+    "contract_sha256": "a0fd9c33d2eaa53e486bc735cd41e764ffa55f2254f1e36290c5b50472310d11"
+  }
+]

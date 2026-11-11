@@ -1,0 +1,34 @@
+dataset: uber.pickups
+kind: stream
+topic: uber.pickups
+owner: ingest
+description: >-
+  Replayed Uber pickups (2014 lat/lon and 2015 zone-based files), re-stamped to wall-clock
+  time by the replay producer. The original pickup time is kept in orig_pickup_ts.
+source:
+  name: FiveThirtyEight uber-tlc-foil-response
+  url: https://github.com/fivethirtyeight/uber-tlc-foil-response
+  license: Public records (NYC TLC FOIL response), redistributed by FiveThirtyEight
+classification: internal
+retention_days: 2
+freshness_sla_minutes: 5
+partitions: 8
+dlq: {retention_days: 7}
+access: {read: [engineer]}
+columns:
+  - {name: event_id, type: string, nullable: false, description: UUID assigned by the producer}
+  - {name: event_ts, type: timestamp, nullable: false, description: Wall-clock time the replayed pickup is placed at}
+  - {name: orig_pickup_ts, type: timestamp, nullable: false, description: Pickup time in the source file}
+  - {name: source, type: string, nullable: false, description: uber_2014 or uber_2015}
+  - {name: base, type: string, description: TLC base code (dispatching base)}
+  - {name: lat, type: double, classification: "sensitive:location", description: Pickup latitude (2014 files only)}
+  - {name: lon, type: double, classification: "sensitive:location", description: Pickup longitude (2014 files only)}
+  - {name: zone_id, type: int, description: TLC taxi zone (2015 files; derived later for 2014)}
+  - {name: injected_fault, type: string, description: "Fault deliberately injected by the replay noise option (Veracity test), else null"}
+quality:
+  - {rule: not_null, columns: [event_id, event_ts, orig_pickup_ts, source]}
+  - {rule: accepted_values, column: source, values: [uber_2014, uber_2015]}
+  - {rule: range, column: lat, min: 40.4, max: 41.1}
+  - {rule: range, column: lon, min: -74.4, max: -73.6}
+  - {rule: range, column: zone_id, min: 1, max: 265}
+  - {rule: regex, column: base, pattern: "^B[0-9]{5}$"}

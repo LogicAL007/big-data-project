@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration>
+  <!-- The master's routable IP: laptops connect to it and table locations store it. -->
+  <property>
+    <name>fs.defaultFS</name>
+    <value>hdfs://${env.MASTER_IP}:8020</value>
+  </property>
+  <!-- Identities map to governance groups without OS accounts. -->
+  <property>
+    <name>hadoop.user.group.static.mapping.overrides</name>
+    <value>hive=supergroup,engineer;spark=engineer;engineer=engineer;superset=analyst;analyst=analyst;viewer=viewer;dr.who=</value>
+  </property>
+  <property>
+    <name>hadoop.proxyuser.hive.hosts</name>
+    <value>*</value>
+  </property>
+  <property>
+    <name>hadoop.proxyuser.hive.groups</name>
+    <value>*</value>
+  </property>
+</configuration>

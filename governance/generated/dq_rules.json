@@ -1,0 +1,289 @@
+{
+  "gov.catalog": {
+    "kind": "table",
+    "freshness_sla_minutes": null,
+    "columns": {
+      "dataset": "string",
+      "kind": "string",
+      "zone": "string",
+      "owner": "string",
+      "description": "string",
+      "classification": "string",
+      "sensitive_columns": "array<string>",
+      "column_count": "int",
+      "retention_days": "int",
+      "freshness_sla_minutes": "int",
+      "readers": "array<string>",
+      "source_name": "string",
+      "source_url": "string",
+      "license": "string",
+      "quality_rules": "int",
+      "contract_sha256": "string",
+      "applied_at": "timestamp"
+    },
+    "rules": [
+      {
+        "rule": "not_null",
+        "columns": [
+          "dataset"
+        ]
+      },
+      {
+        "rule": "unique",
+        "columns": [
+          "dataset"
+        ]
+      }
+    ]
+  },
+  "gov.job_runs": {
+    "kind": "table",
+    "freshness_sla_minutes": null,
+    "columns": {
+      "run_id": "string",
+      "job": "string",
+      "status": "string",
+      "git_sha": "string",
+      "git_dirty": "boolean",
+      "started_at": "timestamp",
+      "finished_at": "timestamp",
+      "duration_s": "double",
+      "inputs": "array<string>",
+      "outputs": "array<string>",
+      "rows_in": "bigint",
+      "rows_out": "bigint",
+      "rows_rejected": "bigint",
+      "spark_app_id": "string",
+      "executor_hosts": "int",
+      "submitted_by": "string",
+      "error": "string",
+      "run_date": "date"
+    },
+    "rules": [
+      {
+        "rule": "not_null",
+        "columns": [
+          "run_id",
+          "job",
+          "status",
+          "started_at"
+        ]
+      },
+      {
+        "rule": "not_null",
+        "columns": [
+          "run_id",
+          "job",
+          "status",
+          "started_at"
+        ]
+      },
+      {
+        "rule": "unique",
+        "columns": [
+          "run_id"
+        ]
+      },
+      {
+        "rule": "accepted_values",
+        "column": "status",
+        "values": [
+          "SUCCESS",
+          "FAILED"
+        ]
+      }
+    ]
+  },
+  "gov.lineage": {
+    "kind": "table",
+    "freshness_sla_minutes": null,
+    "columns": {
+      "event_time": "timestamp",
+      "spark_app_id": "string",
+      "run_id": "string",
+      "job": "string",
+      "status": "string",
+      "level": "string",
+      "source": "string",
+      "target": "string",
+      "transformation": "string",
+      "event_date": "date"
+    },
+    "rules": [
+      {
+        "rule": "not_null",
+        "columns": [
+          "event_time",
+          "run_id",
+          "job",
+          "level",
+          "source",
+          "target"
+        ]
+      },
+      {
+        "rule": "accepted_values",
+        "column": "level",
+        "values": [
+          "dataset",
+          "column"
+        ]
+      },
+      {
+        "rule": "accepted_values",
+        "column": "status",
+        "values": [
+          "START",
+          "RUNNING",
+          "COMPLETE",
+          "FAIL",
+          "ABORT",
+          "OTHER"
+        ]
+      }
+    ]
+  },
+  "gov.platform_check": {
+    "kind": "table",
+    "freshness_sla_minutes": null,
+    "columns": {
+      "run_id": "string",
+      "partition_id": "int",
+      "executor_host": "string",
+      "executor_ip": "string",
+      "os": "string",
+      "python": "string",
+      "records": "bigint",
+      "written_at": "timestamp",
+      "run_date": "date"
+    },
+    "rules": [
+      {
+        "rule": "not_null",
+        "columns": [
+          "run_id",
+          "partition_id",
+          "executor_host",
+          "written_at"
+        ]
+      },
+      {
+        "rule": "not_null",
+        "columns": [
+          "run_id",
+          "executor_host",
+          "written_at"
+        ]
+      },
+      {
+        "rule": "range",
+        "column": "records",
+        "min": 0
+      }
+    ]
+  },
+  "gov.sources": {
+    "kind": "table",
+    "freshness_sla_minutes": null,
+    "columns": {
+      "source_id": "string",
+      "url": "string",
+      "license": "string",
+      "format": "string",
+      "retrieved_at": "timestamp",
+      "sha256": "string",
+      "bytes": "bigint",
+      "row_count": "bigint",
+      "hdfs_path": "string"
+    },
+    "rules": [
+      {
+        "rule": "not_null",
+        "columns": [
+          "source_id",
+          "url",
+          "retrieved_at"
+        ]
+      },
+      {
+        "rule": "not_null",
+        "columns": [
+          "source_id",
+          "url",
+          "retrieved_at"
+        ]
+      },
+      {
+        "rule": "regex",
+        "column": "sha256",
+        "pattern": "^[0-9a-f]{64}$"
+      }
+    ]
+  },
+  "uber.pickups": {
+    "kind": "stream",
+    "freshness_sla_minutes": 5,
+    "columns": {
+      "event_id": "string",
+      "event_ts": "timestamp",
+      "orig_pickup_ts": "timestamp",
+      "source": "string",
+      "base": "string",
+      "lat": "double",
+      "lon": "double",
+      "zone_id": "int",
+      "injected_fault": "string"
+    },
+    "rules": [
+      {
+        "rule": "not_null",
+        "columns": [
+          "event_id",
+          "event_ts",
+          "orig_pickup_ts",
+          "source"
+        ]
+      },
+      {
+        "rule": "not_null",
+        "columns": [
+          "event_id",
+          "event_ts",
+          "orig_pickup_ts",
+          "source"
+        ]
+      },
+      {
+        "rule": "accepted_values",
+        "column": "source",
+        "values": [
+          "uber_2014",
+          "uber_2015"
+        ]
+      },
+      {
+        "rule": "range",
+        "column": "lat",
+        "min": 40.4,
+        "max": 41.1
+      },
+      {
+        "rule": "range",
+        "column": "lon",
+        "min": -74.4,
+        "max": -73.6
+      },
+      {
+        "rule": "range",
+        "column": "zone_id",
+        "min": 1,
+        "max": 265
+      },
+      {
+        "rule": "regex",
+        "column": "base",
+        "pattern": "^B[0-9]{5}$"
+      }
+    ]
+  }
+}

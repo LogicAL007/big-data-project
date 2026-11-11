@@ -1,14 +1,12 @@
-# Direct dependencies. Every machine (driver and workers) installs the SAME pinned set:
-#   uv pip compile requirements.in --universal --python-version 3.11 -o requirements.txt
-# PySpark requires the driver and executors to run the same Python minor version (3.11).
 pyspark==3.5.9
-# PySpark 3.5's pandas/Arrow code paths are validated against NumPy 1.x.
 numpy<2
 pandas>=2.0,<2.3
 pyarrow>=12,<18
 shapely>=2.0,<2.1
 requests>=2.31
+python-dotenv>=1.1,<2
 pyyaml>=6
 confluent-kafka[avro,schemaregistry]>=2.5,<2.7
 gtfs-realtime-bindings>=1.0
 jupyterlab>=4.2
+pyhive[hive_pure_sasl]==0.7.0

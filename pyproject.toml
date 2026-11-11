@@ -3,12 +3,11 @@ name = "uber-nyc-bigdata"
 version = "0.1.0"
 description = "COMP-5012 Big Data final project: Uber NYC pipeline on a multi-machine PySpark cluster"
 requires-python = ">=3.11,<3.12"
-# Runtime dependencies are pinned in requirements.txt (compiled from requirements.in).
 dependencies = []
 
 [build-system]
-requires = ["setuptools>=68"]
-build-backend = "setuptools.build_meta"
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
 
-[tool.setuptools.packages.find]
-include = ["jobs*", "ingest*"]
+[tool.hatch.build.targets.wheel]
+packages = ["src/uber_nyc"]

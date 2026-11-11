@@ -1,0 +1,79 @@
+{
+  "type": "record",
+  "name": "UberPickups",
+  "namespace": "nyc.uber.events",
+  "doc": "Replayed Uber pickups (2014 lat/lon and 2015 zone-based files), re-stamped to wall-clock time by the replay producer. The original pickup time is kept in orig_pickup_ts.",
+  "fields": [
+    {
+      "name": "event_id",
+      "doc": "UUID assigned by the producer",
+      "type": "string"
+    },
+    {
+      "name": "event_ts",
+      "doc": "Wall-clock time the replayed pickup is placed at",
+      "type": {
+        "type": "long",
+        "logicalType": "timestamp-millis"
+      }
+    },
+    {
+      "name": "orig_pickup_ts",
+      "doc": "Pickup time in the source file",
+      "type": {
+        "type": "long",
+        "logicalType": "timestamp-millis"
+      }
+    },
+    {
+      "name": "source",
+      "doc": "uber_2014 or uber_2015",
+      "type": "string"
+    },
+    {
+      "name": "base",
+      "doc": "TLC base code (dispatching base)",
+      "type": [
+        "null",
+        "string"
+      ],
+      "default": null
+    },
+    {
+      "name": "lat",
+      "doc": "Pickup latitude (2014 files only)",
+      "type": [
+        "null",
+        "double"
+      ],
+      "default": null
+    },
+    {
+      "name": "lon",
+      "doc": "Pickup longitude (2014 files only)",
+      "type": [
+        "null",
+        "double"
+      ],
+      "default": null
+    },
+    {
+      "name": "zone_id",
+      "doc": "TLC taxi zone (2015 files; derived later for 2014)",
+      "type": [
+        "null",
+        "int"
+      ],
+      "default": null
+    },
+    {
+      "name": "injected_fault",
+      "doc": "Fault deliberately injected by the replay noise option (Veracity test), else null",
+      "type": [
+        "null",
+        "string"
+      ],
+      "default": null
+    }
+  ]
+}
