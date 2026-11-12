@@ -1,0 +1,42 @@
+dataset: uber_nyc_data_set.uber_pickups
+kind: table
+zone: uber_nyc_data_set
+owner: ingest
+description: >-
+  Cleaned Uber pickups, one row per pickup, from the replay of the 2014 FiveThirtyEight files
+  (simulated live data). Each event passed the uber.pickups quality rules and is enriched with
+  time features, the base company and the NYC taxi zone and borough of the pickup point.
+source:
+  name: Kafka topic uber.pickups (make replay), cleaned by make stream
+  url: https://github.com/fivethirtyeight/uber-tlc-foil-response
+  license: "Public records (NYC TLC FOIL response), redistributed by FiveThirtyEight"
+classification: internal
+retention_days: 30
+freshness_sla_minutes: 2
+access: {read: [engineer, analyst]}
+partitioned_by:
+  - {name: event_date, type: date, description: Local date of event_ts (America/New_York)}
+columns:
+  - {name: event_id, type: string, nullable: false, description: UUID assigned by the replay producer}
+  - {name: event_ts, type: timestamp, nullable: false, description: Simulated live time the pickup was replayed at}
+  - {name: pickup_ts, type: timestamp, nullable: false, description: Original pickup time in the 2014 file}
+  - {name: pickup_date, type: date, description: Date of pickup_ts}
+  - {name: pickup_hour, type: int, description: Hour of day of pickup_ts (0-23)}
+  - {name: pickup_weekday, type: string, description: "Day of the week of pickup_ts, e.g. Monday"}
+  - {name: is_weekend, type: boolean, description: True on Saturday and Sunday}
+  - {name: pickup_month, type: int, description: Month of pickup_ts (1-12)}
+  - {name: base, type: string, description: TLC code of the dispatching base}
+  - {name: base_name, type: string, description: Company name of the base (FiveThirtyEight documentation)}
+  - {name: lat, type: double, classification: "sensitive:location", description: Pickup latitude}
+  - {name: lon, type: double, classification: "sensitive:location", description: Pickup longitude}
+  - {name: zone_id, type: int, description: TLC taxi zone containing the pickup point (null outside NYC zones)}
+  - {name: zone, type: string, description: TLC taxi zone name}
+  - {name: borough, type: string, description: NYC borough of the taxi zone}
+  - {name: service_zone, type: string, description: "TLC service zone: Yellow Zone, Boro Zone, Airports or EWR"}
+  - {name: source, type: string, description: uber_2014}
+  - {name: ingested_at, type: timestamp, description: When the streaming job wrote the row}
+quality:
+  - {rule: unique, columns: [event_id]}
+  - {rule: range, column: pickup_hour, min: 0, max: 23}
+  - {rule: range, column: pickup_month, min: 1, max: 12}
+  - {rule: accepted_values, column: borough, values: [Manhattan, Brooklyn, Queens, Bronx, Staten Island, EWR, Unknown]}

@@ -12,11 +12,11 @@ from typing import Any
 from pyspark.sql import SparkSession
 
 from uber_nyc.config import REPO_ROOT, get_settings
-from uber_nyc.constants import NYC_TZ
+from uber_nyc.constants import GOVERNANCE_DB, NYC_TZ
 from uber_nyc.models.contract import ZONES
 from uber_nyc.spark.session import get_spark
 
-TABLE = "gov.lineage"
+TABLE = f"{GOVERNANCE_DB}.lineage"
 LAKE_TABLE = re.compile(rf"^/lake/({'|'.join(ZONES)})/([A-Za-z0-9_]+)/?$")
 FINAL = ("COMPLETE", "FAIL", "ABORT")
 
@@ -57,10 +57,11 @@ def _time(event: dict[str, Any]) -> datetime:
 
 
 def edges(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Turn OpenLineage events into gov.lineage rows, one per edge per job run.
+    """Turn OpenLineage events into uber_data_governance.lineage rows, one per edge per job run.
 
     Spark emits START, RUNNING and COMPLETE events for every action; they are merged so each
-    edge appears once, with the latest event's time and status. Dataset edges are
+    edge appears once, with the latest event's time and status. Writes to uber_data_governance.lineage itself
+    (the loader running inside a job) are left out. Dataset edges are
     input -> job and job -> output. Column edges link `<dataset>.<column>` pairs and record
     how the target was derived, e.g. "DIRECT/IDENTITY". Datasets are named by their Hive
     table where known (from the symlinks facet or the `/lake/<zone>/<table>` layout),
@@ -70,7 +71,7 @@ def edges(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
         events: OpenLineage events, in any order.
 
     Returns:
-        Rows with the gov.lineage columns, sorted by time.
+        Rows with the uber_data_governance.lineage columns, sorted by time.
     """
     tables: dict[tuple[str, str], str] = {}
     app_ids: dict[str, str] = {}
@@ -92,7 +93,7 @@ def edges(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
             name: OpenLineage dataset name, a path.
 
         Returns:
-            The Hive table name, e.g. "gov.job_runs", else the path.
+            The Hive table name, e.g. "uber_data_governance.job_runs", else the path.
         """
         if (namespace, name) in tables:
             return tables[(namespace, name)]
@@ -123,6 +124,8 @@ def edges(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
     rows = []
     for (run_id, job, level, source, target), how in found.items():
+        if target == TABLE or target.startswith(f"{TABLE}."):
+            continue  # the loader's own writes to uber_data_governance.lineage are not lineage of the data
         when, _, kind = latest[(run_id, job)]
         rows.append({
             "event_time": when, "spark_app_id": app_ids.get(run_id), "run_id": run_id, "job": job,
@@ -135,7 +138,7 @@ def edges(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
 
 def load(spark: SparkSession, files: Iterable[Path] | None = None) -> list[dict[str, Any]]:
-    """Rebuild gov.lineage from the event files.
+    """Rebuild uber_data_governance.lineage from the event files.
 
     Every event date found in the files is overwritten as a whole (dynamic partition
     overwrite), so loading the same files again never duplicates edges.
@@ -158,7 +161,7 @@ def load(spark: SparkSession, files: Iterable[Path] | None = None) -> list[dict[
 
 
 def main() -> int:
-    """Load every event file in LINEAGE_DIR into gov.lineage and print a summary.
+    """Load every event file in LINEAGE_DIR into uber_data_governance.lineage and print a summary.
 
     Uses a local Spark session without the lineage listener, so loading is not itself
     recorded as lineage.

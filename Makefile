@@ -7,8 +7,8 @@ endif
 .DEFAULT_GOAL := help
 .PHONY: help setup settings lock master worker stop stop-worker stop-master status logs shell \
         check-cluster check-ports platform-up platform-down platform-ps platform-logs \
-        platform-urls relocate governance governance-check governance-apply lineage \
-        check-platform feeds
+        platform-urls relocate governance governance-check governance-apply lineage dashboards replay stream \
+        check-platform
 
 help:  ## List the commands
 ifeq ($(OS),Windows_NT)
@@ -79,6 +79,13 @@ platform-urls:  ## Web UIs and endpoints
 relocate:  ## After MASTER_IP changed: OLD_IP=<previous IP> rewrites table locations
 	$(PY) -m uber_nyc platform relocate $(OLD_IP)
 
+##@ Simulated live data (master Mac; needs the platform, master and workers)
+replay:  ## Replay 2014 Uber pickups into Kafka (SPEED=60 MONTH=apr NOISE=0.01 START="2014-04-07 06:00")
+	$(PY) -m uber_nyc.ingest.replay $(if $(SPEED),--speed $(SPEED)) $(if $(MONTH),--month $(MONTH)) $(if $(NOISE),--noise $(NOISE)) $(if $(START),--start "$(START)") $(if $(LIMIT),--limit $(LIMIT))
+
+stream:  ## Clean the replayed pickups from Kafka into uber_nyc_data_set on the cluster (Ctrl+C stops)
+	$(PY) -m uber_nyc.jobs.clean_pickups
+
 ##@ Governance and checks
 governance:  ## Validate contracts and regenerate the generated files
 	$(PY) -m uber_nyc.governance.build
@@ -92,8 +99,8 @@ governance-apply:  ## Apply contracts: lake zones, tables, roles and grants, top
 lineage:  ## Load OpenLineage events into gov.lineage
 	$(PY) -m uber_nyc.governance.lineage
 
+dashboards:  ## Create or update the Superset dashboards defined in src/uber_nyc/dashboards
+	$(PY) -m uber_nyc.dashboards.build
+
 check-platform:  ## Phase 3 gate: cluster job -> Hive -> HiveServer2 -> Superset, audit, lineage
 	$(PY) -m uber_nyc.checks.data_platform
-
-feeds:  ## Check the live feeds and download URLs are reachable and fresh
-	$(PY) -m uber_nyc.checks.feeds

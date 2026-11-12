@@ -1,5 +1,62 @@
 {
-  "gov.catalog": {
+  "uber.pickups": {
+    "kind": "stream",
+    "freshness_sla_minutes": 5,
+    "columns": {
+      "event_id": "string",
+      "event_ts": "timestamp",
+      "orig_pickup_ts": "timestamp",
+      "source": "string",
+      "base": "string",
+      "lat": "double",
+      "lon": "double",
+      "zone_id": "int",
+      "injected_fault": "string"
+    },
+    "rules": [
+      {
+        "rule": "not_null",
+        "columns": [
+          "event_id",
+          "event_ts",
+          "orig_pickup_ts",
+          "source"
+        ]
+      },
+      {
+        "rule": "accepted_values",
+        "column": "source",
+        "values": [
+          "uber_2014",
+          "uber_2015"
+        ]
+      },
+      {
+        "rule": "range",
+        "column": "lat",
+        "min": 40.4,
+        "max": 41.1
+      },
+      {
+        "rule": "range",
+        "column": "lon",
+        "min": -74.4,
+        "max": -73.6
+      },
+      {
+        "rule": "range",
+        "column": "zone_id",
+        "min": 1,
+        "max": 265
+      },
+      {
+        "rule": "regex",
+        "column": "base",
+        "pattern": "^B[0-9]{5}$"
+      }
+    ]
+  },
+  "uber_data_governance.catalog": {
     "kind": "table",
     "freshness_sla_minutes": null,
     "columns": {
@@ -36,7 +93,42 @@
       }
     ]
   },
-  "gov.job_runs": {
+  "uber_data_governance.cluster_workers": {
+    "kind": "table",
+    "freshness_sla_minutes": null,
+    "columns": {
+      "snapshot_at": "timestamp",
+      "worker_id": "string",
+      "worker_ip": "string",
+      "state": "string",
+      "cores": "int",
+      "cores_used": "int",
+      "memory_mb": "int",
+      "memory_used_mb": "int",
+      "last_heartbeat": "timestamp",
+      "snapshot_date": "date"
+    },
+    "rules": [
+      {
+        "rule": "not_null",
+        "columns": [
+          "snapshot_at",
+          "worker_id"
+        ]
+      },
+      {
+        "rule": "accepted_values",
+        "column": "state",
+        "values": [
+          "ALIVE",
+          "DEAD",
+          "DECOMMISSIONED",
+          "UNKNOWN"
+        ]
+      }
+    ]
+  },
+  "uber_data_governance.job_runs": {
     "kind": "table",
     "freshness_sla_minutes": null,
     "columns": {
@@ -70,15 +162,6 @@
         ]
       },
       {
-        "rule": "not_null",
-        "columns": [
-          "run_id",
-          "job",
-          "status",
-          "started_at"
-        ]
-      },
-      {
         "rule": "unique",
         "columns": [
           "run_id"
@@ -94,7 +177,7 @@
       }
     ]
   },
-  "gov.lineage": {
+  "uber_data_governance.lineage": {
     "kind": "table",
     "freshness_sla_minutes": null,
     "columns": {
@@ -143,7 +226,7 @@
       }
     ]
   },
-  "gov.platform_check": {
+  "uber_data_governance.platform_check": {
     "kind": "table",
     "freshness_sla_minutes": null,
     "columns": {
@@ -182,47 +265,104 @@
       }
     ]
   },
-  "gov.sources": {
+  "uber_data_governance.stream_batches": {
     "kind": "table",
     "freshness_sla_minutes": null,
     "columns": {
-      "source_id": "string",
-      "url": "string",
-      "license": "string",
-      "format": "string",
-      "retrieved_at": "timestamp",
-      "sha256": "string",
-      "bytes": "bigint",
-      "row_count": "bigint",
-      "hdfs_path": "string"
+      "batch_id": "bigint",
+      "processed_at": "timestamp",
+      "rows_in": "bigint",
+      "rows_valid": "bigint",
+      "rows_rejected": "bigint",
+      "injected_faults": "bigint",
+      "faults_caught": "bigint",
+      "duration_s": "double",
+      "event_date": "date"
     },
     "rules": [
       {
         "rule": "not_null",
         "columns": [
-          "source_id",
-          "url",
-          "retrieved_at"
+          "batch_id",
+          "processed_at",
+          "rows_in",
+          "rows_valid",
+          "rows_rejected",
+          "injected_faults",
+          "faults_caught"
         ]
-      },
-      {
-        "rule": "not_null",
-        "columns": [
-          "source_id",
-          "url",
-          "retrieved_at"
-        ]
-      },
-      {
-        "rule": "regex",
-        "column": "sha256",
-        "pattern": "^[0-9a-f]{64}$"
       }
     ]
   },
-  "uber.pickups": {
-    "kind": "stream",
-    "freshness_sla_minutes": 5,
+  "uber_nyc_data_set.uber_pickups": {
+    "kind": "table",
+    "freshness_sla_minutes": 2,
+    "columns": {
+      "event_id": "string",
+      "event_ts": "timestamp",
+      "pickup_ts": "timestamp",
+      "pickup_date": "date",
+      "pickup_hour": "int",
+      "pickup_weekday": "string",
+      "is_weekend": "boolean",
+      "pickup_month": "int",
+      "base": "string",
+      "base_name": "string",
+      "lat": "double",
+      "lon": "double",
+      "zone_id": "int",
+      "zone": "string",
+      "borough": "string",
+      "service_zone": "string",
+      "source": "string",
+      "ingested_at": "timestamp",
+      "event_date": "date"
+    },
+    "rules": [
+      {
+        "rule": "not_null",
+        "columns": [
+          "event_id",
+          "event_ts",
+          "pickup_ts"
+        ]
+      },
+      {
+        "rule": "unique",
+        "columns": [
+          "event_id"
+        ]
+      },
+      {
+        "rule": "range",
+        "column": "pickup_hour",
+        "min": 0,
+        "max": 23
+      },
+      {
+        "rule": "range",
+        "column": "pickup_month",
+        "min": 1,
+        "max": 12
+      },
+      {
+        "rule": "accepted_values",
+        "column": "borough",
+        "values": [
+          "Manhattan",
+          "Brooklyn",
+          "Queens",
+          "Bronx",
+          "Staten Island",
+          "EWR",
+          "Unknown"
+        ]
+      }
+    ]
+  },
+  "uber_nyc_data_set.uber_pickups_rejected": {
+    "kind": "table",
+    "freshness_sla_minutes": null,
     "columns": {
       "event_id": "string",
       "event_ts": "timestamp",
@@ -232,57 +372,17 @@
       "lat": "double",
       "lon": "double",
       "zone_id": "int",
-      "injected_fault": "string"
+      "injected_fault": "string",
+      "dq_reason": "string",
+      "ingested_at": "timestamp",
+      "event_date": "date"
     },
     "rules": [
       {
         "rule": "not_null",
         "columns": [
-          "event_id",
-          "event_ts",
-          "orig_pickup_ts",
-          "source"
+          "dq_reason"
         ]
-      },
-      {
-        "rule": "not_null",
-        "columns": [
-          "event_id",
-          "event_ts",
-          "orig_pickup_ts",
-          "source"
-        ]
-      },
-      {
-        "rule": "accepted_values",
-        "column": "source",
-        "values": [
-          "uber_2014",
-          "uber_2015"
-        ]
-      },
-      {
-        "rule": "range",
-        "column": "lat",
-        "min": 40.4,
-        "max": 41.1
-      },
-      {
-        "rule": "range",
-        "column": "lon",
-        "min": -74.4,
-        "max": -73.6
-      },
-      {
-        "rule": "range",
-        "column": "zone_id",
-        "min": 1,
-        "max": 265
-      },
-      {
-        "rule": "regex",
-        "column": "base",
-        "pattern": "^B[0-9]{5}$"
       }
     ]
   }

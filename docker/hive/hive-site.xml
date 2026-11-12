@@ -21,14 +21,15 @@
   </property>
   <property><name>hive.users.in.admin.role</name><value>hive</value></property>
 
-  <!-- Tez in local mode: BI queries on small gold tables; Spark does the heavy lifting. -->
-  <property><name>hive.execution.engine</name><value>tez</value></property>
-  <property><name>tez.local.mode</name><value>true</value></property>
+  <!-- MapReduce in local mode inside HiveServer2 for the small BI queries (Spark does the heavy
+       lifting). Tez local mode reused cached plans between queries ("Invalid input path"). -->
+  <property><name>hive.execution.engine</name><value>mr</value></property>
   <property><name>mapreduce.framework.name</name><value>local</value></property>
-  <property><name>tez.runtime.optimize.local.fetch</name><value>true</value></property>
   <property><name>hive.exec.submit.local.task.via.child</name><value>false</value></property>
-  <property><name>hive.tez.exec.inplace.progress</name><value>false</value></property>
   <property><name>hive.exec.scratchdir</name><value>/tmp/hive</value></property>
   <property><name>hive.user.install.directory</name><value>/tmp/hive/install</value></property>
   <property><name>hive.exec.dynamic.partition.mode</name><value>nonstrict</value></property>
+  <!-- Hive's clock (now, current_date, from_unixtime) in New York time, like the Spark jobs. Timestamps
+       Spark wrote to Parquet still read as UTC; the dashboards convert them with from_utc_timestamp. -->
+  <property><name>hive.local.time.zone</name><value>America/New_York</value></property>
 </configuration>

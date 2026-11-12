@@ -103,7 +103,7 @@ def lineage_settings(cfg: Settings, slug: str) -> dict[str, str]:
     """Build the OpenLineage listener settings for one session.
 
     The listener records every dataset and column the session reads and writes. Each
-    session gets its own JSON-lines file in LINEAGE_DIR, later loaded into gov.lineage.
+    session gets its own JSON-lines file in LINEAGE_DIR, later loaded into uber_data_governance.lineage.
 
     Args:
         cfg: Project settings.

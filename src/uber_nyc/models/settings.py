@@ -61,6 +61,9 @@ class Settings:
         daemon_log_dir: Spark master and worker logs [SPARK_DAEMON_LOG_DIR].
         lineage_dir: OpenLineage event files written by Spark drivers [LINEAGE_DIR].
         data_dir: Local data directory [DATA_DIR].
+        raw_data_dir: Downloaded source files [RAW_DATA_DIR].
+        stream_checkpoint_dir: HDFS directory for streaming checkpoints [STREAM_CHECKPOINT_DIR].
+        stream_trigger_seconds: Seconds between streaming micro-batches [STREAM_TRIGGER_SECONDS].
         compose_file: Docker Compose file of the data platform [PLATFORM_COMPOSE_FILE].
     """
 
@@ -112,4 +115,7 @@ class Settings:
     daemon_log_dir: Path
     lineage_dir: Path
     data_dir: Path
+    raw_data_dir: Path
+    stream_checkpoint_dir: str
+    stream_trigger_seconds: int
     compose_file: Path

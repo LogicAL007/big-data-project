@@ -9,18 +9,18 @@ from uber_nyc.constants import NYC_TZ
 
 @dataclass
 class JobRun:
-    """One run of a Spark job, as recorded in the gov.job_runs audit table.
+    """One run of a Spark job, as recorded in the uber_data_governance.job_runs audit table.
 
     A run starts as RUNNING; `uber_nyc.governance.audit.audited_run` sets the final status
     and writes the row whether the job succeeds or fails.
 
     Attributes:
         job: Job name, e.g. "01_ingest_volume".
-        inputs: Datasets the job reads, e.g. ["bronze.uber_raw"].
+        inputs: Datasets the job reads, e.g. ["uber.pickups"].
         outputs: Datasets the job writes.
         rows_in: Rows read, if the job reports it.
         rows_out: Rows written, if the job reports it.
-        rows_rejected: Rows sent to quarantine or a dead-letter topic.
+        rows_rejected: Rows rejected by the quality rules or sent to a dead-letter topic.
         run_id: Unique id of this run (a UUID).
         started_at: Start time, timezone-aware so Spark stores the correct instant.
         status: RUNNING, then SUCCESS or FAILED.

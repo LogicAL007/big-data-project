@@ -1,6 +1,6 @@
-dataset: gov.job_runs
+dataset: uber_data_governance.job_runs
 kind: table
-zone: gov
+zone: uber_data_governance
 owner: platform
 description: Audit trail. One row per Spark job run, written by uber_nyc.governance.audit.audited_run.
 source: {name: internal, license: n/a}

@@ -21,9 +21,13 @@ from uber_nyc.governance.contracts import (
     hive_string,
     sql_statements,
 )
+from uber_nyc.constants import GOVERNANCE_DB
 from uber_nyc.models.contract import ZONES, Contract
 from uber_nyc.models.settings import Settings
 from uber_nyc.spark.session import get_spark
+
+
+CATALOG_TABLE = f"{GOVERNANCE_DB}.catalog"
 
 
 def apply_all(cfg: Settings, contracts: list[Contract]) -> None:
@@ -45,7 +49,7 @@ def apply_all(cfg: Settings, contracts: list[Contract]) -> None:
 def lake_layout(cfg: Settings) -> list[tuple[str, str, str, str]]:
     """Define the HDFS directories of the lake with their owners and permissions.
 
-    The Spark service account owns the zones. Raw (bronze) and rejected (quarantine) data,
+    The Spark service account owns the zones. The pickup data set (it has coordinates),
     checkpoints and caches are not world-readable; `/tmp/hive` is the shared Hive scratch
     space for Spark and HiveServer2.
 
@@ -56,7 +60,7 @@ def lake_layout(cfg: Settings) -> list[tuple[str, str, str, str]]:
         (path, owner, group, octal mode) per directory, parents first.
     """
     svc, root = cfg.service_user, cfg.hdfs_superuser
-    private = {"bronze", "quarantine", "checkpoints", "cache"}
+    private = {"uber_nyc_data_set", "checkpoints", "cache"}
     zones = [*ZONES, "checkpoints", "cache", "models", "warehouse"]
     return [("/lake", svc, "engineer", "755"),
             *[(f"/lake/{z}", svc, "engineer", "750" if z in private else "755") for z in zones],
@@ -86,7 +90,7 @@ def apply_lake(cfg: Settings) -> None:
 
 
 def apply_tables(contracts: list[Contract]) -> None:
-    """Create the Hive databases and tables, and load gov.catalog.
+    """Create the Hive databases and tables, and load uber_data_governance.catalog.
 
     Runs through a local Spark session as the Spark service account, so that account owns
     the table directories it will later write to. Existing tables are kept and checked for
@@ -137,17 +141,17 @@ def _schema_drift(spark: SparkSession, c: Contract) -> str:
 
 
 def _load_catalog(spark: SparkSession, contracts: list[Contract]) -> None:
-    """Replace the contents of gov.catalog with the current contracts.
+    """Replace the contents of uber_data_governance.catalog with the current contracts.
 
     Args:
         spark: Session with Hive support.
         contracts: All contracts.
     """
-    target = spark.table("gov.catalog")
+    target = spark.table(CATALOG_TABLE)
     applied = datetime.now(timezone.utc)
     rows = [tuple({**r, "applied_at": applied}[col] for col in target.columns) for r in catalog(contracts)]
-    spark.createDataFrame(rows, target.schema).coalesce(1).write.insertInto("gov.catalog", overwrite=True)
-    print(f"  gov.catalog                         {len(rows)} datasets")
+    spark.createDataFrame(rows, target.schema).coalesce(1).write.insertInto(CATALOG_TABLE, overwrite=True)
+    print(f"  {CATALOG_TABLE:<35} {len(rows)} datasets")
 
 
 def apply_grants(cfg: Settings, contracts: list[Contract]) -> None:
@@ -173,7 +177,7 @@ def apply_grants(cfg: Settings, contracts: list[Contract]) -> None:
             done += 1
         except Exception as exc:
             msg = str(exc)
-            if "already exists" in msg or "already granted" in msg.lower() or "AlreadyExists" in msg:
+            if "already" in msg.lower():  # role exists, grant exists, or user already has the role
                 skipped += 1
             else:
                 raise RuntimeError(f"HiveServer2 rejected: {stmt}\n{msg}") from exc

@@ -1,0 +1,24 @@
+dataset: uber_data_governance.stream_batches
+kind: table
+zone: uber_data_governance
+owner: platform
+description: >-
+  One row per micro-batch of the cleaning stream (make stream): events read, accepted and
+  rejected, injected faults and how many the quality rules caught, and processing time.
+source:
+  name: make stream (Spark Structured Streaming)
+  license: n/a
+classification: public
+retention_days: 30
+access: {read: [engineer, analyst, viewer]}
+partitioned_by:
+  - {name: event_date, type: date, description: Local date the batch ran (America/New_York)}
+columns:
+  - {name: batch_id, type: bigint, nullable: false, description: Spark micro-batch id}
+  - {name: processed_at, type: timestamp, nullable: false, description: When the batch finished}
+  - {name: rows_in, type: bigint, nullable: false, description: Events read from Kafka}
+  - {name: rows_valid, type: bigint, nullable: false, description: Events written to uber_nyc_data_set.uber_pickups}
+  - {name: rows_rejected, type: bigint, nullable: false, description: Events written to uber_pickups_rejected}
+  - {name: injected_faults, type: bigint, nullable: false, description: Events the replay corrupted on purpose}
+  - {name: faults_caught, type: bigint, nullable: false, description: Injected faults that were rejected}
+  - {name: duration_s, type: double, description: Seconds the batch took}
