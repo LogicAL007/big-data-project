@@ -1,5 +1,2 @@
-CREATE DATABASE IF NOT EXISTS bronze COMMENT 'Raw data exactly as received (immutable)' LOCATION '/lake/bronze';
-CREATE DATABASE IF NOT EXISTS silver COMMENT 'Validated and conformed data' LOCATION '/lake/silver';
-CREATE DATABASE IF NOT EXISTS gold COMMENT 'Aggregated, published data products' LOCATION '/lake/gold';
-CREATE DATABASE IF NOT EXISTS quarantine COMMENT 'Rows rejected by data-quality rules, with reason codes' LOCATION '/lake/quarantine';
-CREATE DATABASE IF NOT EXISTS gov COMMENT 'Governance metadata: audit, provenance, catalog, data quality' LOCATION '/lake/gov';
+CREATE DATABASE IF NOT EXISTS uber_nyc_data_set COMMENT 'Cleaned Uber NYC pickups (replayed as simulated live data) and rejected events' LOCATION '/lake/uber_nyc_data_set';
+CREATE DATABASE IF NOT EXISTS uber_data_governance COMMENT 'Governance metadata: audit, cluster state, stream metrics, catalog, lineage' LOCATION '/lake/uber_data_governance';

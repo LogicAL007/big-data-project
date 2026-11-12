@@ -63,8 +63,7 @@ def validate(c: Contract) -> list[str]:
     """Check one contract against the structure rules and the privacy policies.
 
     Structure: required keys, known kind, zone and types, unique columns, valid roles and
-    quality rules. Privacy: gold tables may not publish sensitive columns, and the viewer
-    role may not read datasets that contain them.
+    quality rules. Privacy: the viewer role may not read datasets with sensitive columns.
 
     Args:
         c: The contract to check.
@@ -110,8 +109,6 @@ def validate(c: Contract) -> list[str]:
         for col in rule.get("columns", []) + ([rule["column"]] if "column" in rule else []):
             if col not in names:
                 p.append(f"quality rule {rule.get('rule')} references unknown column {col}")
-    if c.kind == "table" and c.db == "gold" and c.sensitive_columns:
-        p.append(f"gold tables may not publish sensitive columns: {c.sensitive_columns}")
     if c.sensitive_columns and "viewer" in c.readers:
         p.append(f"viewer may not read a dataset with sensitive columns {c.sensitive_columns}")
     return p
@@ -261,6 +258,7 @@ def dq_rules(contracts: list[Contract]) -> dict[str, dict[str, Any]]:
     for c in contracts:
         rules = [{"rule": "not_null", "columns": [col["name"] for col in c.all_columns if col.get("nullable") is False]}]
         rules = [r for r in rules if r["columns"]] + list(c.raw.get("quality", []))
+        rules = [r for i, r in enumerate(rules) if r not in rules[:i]]
         out[c.dataset] = {
             "kind": c.kind,
             "freshness_sla_minutes": c.raw.get("freshness_sla_minutes"),
@@ -277,7 +275,7 @@ def catalog(contracts: list[Contract]) -> list[dict[str, Any]]:
         contracts: All contracts.
 
     Returns:
-        One row per dataset, with the columns of gov.catalog except `applied_at`.
+        One row per dataset, with the columns of uber_data_governance.catalog except `applied_at`.
     """
     return [{
         "dataset": c.dataset, "kind": c.kind, "zone": c.raw.get("zone", "stream"),

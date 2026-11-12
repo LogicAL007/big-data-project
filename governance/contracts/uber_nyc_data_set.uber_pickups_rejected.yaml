@@ -1,0 +1,27 @@
+dataset: uber_nyc_data_set.uber_pickups_rejected
+kind: table
+zone: uber_nyc_data_set
+owner: ingest
+description: >-
+  Replayed pickup events rejected by the quality rules of the uber.pickups contract, with the
+  first rule each one broke, kept for inspection instead of being dropped.
+source:
+  name: Kafka topic uber.pickups (make replay), checked by make stream
+  license: "Public records (NYC TLC FOIL response), redistributed by FiveThirtyEight"
+classification: internal
+retention_days: 30
+access: {read: [engineer]}
+partitioned_by:
+  - {name: event_date, type: date, description: Local date the event was rejected (America/New_York)}
+columns:
+  - {name: event_id, type: string}
+  - {name: event_ts, type: timestamp}
+  - {name: orig_pickup_ts, type: timestamp}
+  - {name: source, type: string}
+  - {name: base, type: string}
+  - {name: lat, type: double, classification: "sensitive:location"}
+  - {name: lon, type: double, classification: "sensitive:location"}
+  - {name: zone_id, type: int}
+  - {name: injected_fault, type: string, description: "Fault injected on purpose by make replay, else null"}
+  - {name: dq_reason, type: string, nullable: false, description: "First broken rule, e.g. range:lat or regex:base"}
+  - {name: ingested_at, type: timestamp}

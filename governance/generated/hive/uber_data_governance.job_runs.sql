@@ -1,4 +1,4 @@
-CREATE EXTERNAL TABLE IF NOT EXISTS gov.job_runs (
+CREATE EXTERNAL TABLE IF NOT EXISTS uber_data_governance.job_runs (
   `run_id` STRING COMMENT 'UUID of the run',
   `job` STRING COMMENT 'Job module name, e.g. 01_ingest_volume',
   `status` STRING COMMENT 'SUCCESS or FAILED',
@@ -20,11 +20,11 @@ CREATE EXTERNAL TABLE IF NOT EXISTS gov.job_runs (
 COMMENT 'Audit trail. One row per Spark job run, written by uber_nyc.governance.audit.audited_run.'
 PARTITIONED BY (`run_date` DATE COMMENT 'Local date the run started (America/New_York)')
 STORED AS PARQUET
-LOCATION '/lake/gov/job_runs'
+LOCATION '/lake/uber_data_governance/job_runs'
 TBLPROPERTIES (
   'governed'='true',
-  'contract'='gov.job_runs.yaml',
-  'contract_sha256'='be1d3b276fb93907c6615857414930e04a4346358823023b0ac0240fb7116490',
+  'contract'='uber_data_governance.job_runs.yaml',
+  'contract_sha256'='bcd078403411261857bf3e33eb279b8b30331bc0ac75770fc36e97aee8e94260',
   'data_owner'='platform',
   'classification'='internal',
   'sensitive_columns'='',

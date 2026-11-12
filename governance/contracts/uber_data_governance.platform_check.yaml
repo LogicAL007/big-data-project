@@ -1,11 +1,11 @@
-dataset: gov.platform_check
+dataset: uber_data_governance.platform_check
 kind: table
-zone: gov
+zone: uber_data_governance
 owner: platform
 description: >-
   Cluster participation evidence. Every run of the platform check writes rows from tasks
   on every executor, so the table shows which machines wrote to the lake and when.
-source: {name: uber_nyc.checks.data_platform, license: n/a}
+source: {name: uber_nyc.checks.data_platform (make check-platform), license: n/a}
 classification: public
 retention_days: 90
 access: {read: [engineer, analyst, viewer]}

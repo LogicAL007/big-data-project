@@ -13,13 +13,16 @@ import requests
 from pyhive import hive
 from pyspark.sql import SparkSession
 
+from uber_nyc.checks.cluster import alive_workers
 from uber_nyc.checks.ports import platform_targets
 from uber_nyc.config import get_settings
+from uber_nyc.constants import GOVERNANCE_DB
 from uber_nyc.governance.audit import audited_run
+from uber_nyc.governance.cluster_state import snapshot_workers
 from uber_nyc.models.settings import Settings
 from uber_nyc.spark.session import get_spark
 
-TABLE = "gov.platform_check"
+TABLE = f"{GOVERNANCE_DB}.platform_check"
 
 results: list[tuple[str, bool, str]] = []
 
@@ -68,7 +71,7 @@ def task(index: int, rows: Iterable[int]) -> Iterator[tuple[int, str, str | None
         rows: The partition's input rows.
 
     Yields:
-        One tuple in gov.platform_check column order: partition, host, IP, OS, Python
+        One tuple in uber_data_governance.platform_check column order: partition, host, IP, OS, Python
         version, row count and UTC time.
     """
     n = sum(1 for _ in rows)
@@ -76,21 +79,23 @@ def task(index: int, rows: Iterable[int]) -> Iterator[tuple[int, str, str | None
            platform.python_version(), n, datetime.now(timezone.utc))
 
 
-def run_cluster_job(spark: SparkSession) -> tuple[str, dict[str, int]]:
-    """Write gov.platform_check from every executor, as an audited run.
+def run_cluster_job(spark: SparkSession, workers: int) -> tuple[str, dict[str, int]]:
+    """Write uber_data_governance.platform_check from every executor, as an audited run.
 
-    Executors write straight to HDFS on the master, which proves remote executors can reach
-    the lake. The run is recorded in gov.job_runs.
+    Waits (up to 30 seconds) for an executor on every alive worker, so every laptop takes
+    part. Executors write straight to HDFS on the master, which proves remote executors can
+    reach the lake. The run is recorded in uber_data_governance.job_runs.
 
     Args:
         spark: Session connected to the cluster, with Hive support.
+        workers: Number of alive workers to wait for.
 
     Returns:
         The audit run id and the number of rows written per executor host.
     """
     tracker = spark.sparkContext._jsc.sc().statusTracker()
     deadline = time.time() + 30
-    while len(tracker.getExecutorInfos()) < 2 and time.time() < deadline:
+    while len(tracker.getExecutorInfos()) - 1 < workers and time.time() < deadline:  # -1: the driver
         time.sleep(1)
     cores = max(2, spark.sparkContext.defaultParallelism)
     target = spark.table(TABLE)
@@ -117,7 +122,7 @@ def hs2(cfg: Settings, user: str, sql: str) -> list[tuple]:
     Returns:
         All result rows.
     """
-    conn = hive.connect(host=cfg.hiveserver2_host, port=cfg.hiveserver2_port, username=user, database="gov")
+    conn = hive.connect(host=cfg.hiveserver2_host, port=cfg.hiveserver2_port, username=user, database=GOVERNANCE_DB)
     try:
         cur = conn.cursor()
         cur.execute(sql)
@@ -141,13 +146,14 @@ def check_hiveserver2(cfg: Settings, run_id: str, per_host: dict[str, int]) -> N
     got = dict(rows)
     record("HiveServer2 read (analyst)", got == per_host, f"{sum(got.values())} rows from {len(got)} host(s)")
 
-    audit = hs2(cfg, "superset", f"SELECT status, executor_hosts, git_sha FROM gov.job_runs WHERE run_id = '{run_id}'")
-    record("audit row in gov.job_runs", bool(audit) and audit[0][0] == "SUCCESS",
+    audit = hs2(cfg, "superset", f"SELECT status, executor_hosts, git_sha FROM uber_data_governance.job_runs "
+                         f"WHERE run_id = '{run_id}' AND status <> 'RUNNING'")
+    record("audit row in uber_data_governance.job_runs", bool(audit) and audit[0][0] == "SUCCESS",
            f"status={audit[0][0]}, executor_hosts={audit[0][1]}, git {str(audit[0][2])[:7]}" if audit else "missing")
 
     try:
-        hs2(cfg, "viewer", "SELECT COUNT(*) FROM gov.job_runs")
-        record("viewer denied internal table", False, "viewer could read gov.job_runs")
+        hs2(cfg, "viewer", "SELECT COUNT(*) FROM uber_data_governance.job_runs")
+        record("viewer denied internal table", False, "viewer could read uber_data_governance.job_runs")
     except Exception as exc:
         record("viewer denied internal table", "ermission" in str(exc) or "privileges" in str(exc),
                "HiveAccessControlException (as intended)")
@@ -178,7 +184,7 @@ def check_superset(cfg: Settings, run_id: str, expected: int) -> None:
         record("Superset SQL Lab over hive://", False, "database 'Hive lake' not registered")
         return
     resp = s.post(f"{base}/api/v1/sqllab/execute/", timeout=300, json={
-        "database_id": db["id"], "schema": "gov", "runAsync": False,
+        "database_id": db["id"], "schema": GOVERNANCE_DB, "runAsync": False,
         "sql": f"SELECT COUNT(*) AS n FROM {TABLE} WHERE run_id = '{run_id}'"}).json()
     n = (resp.get("data") or [{}])[0].get("n")
     record("Superset SQL Lab over hive://", n == expected, f"{n} rows (expected {expected})"
@@ -186,10 +192,10 @@ def check_superset(cfg: Settings, run_id: str, expected: int) -> None:
 
 
 def check_lineage(cfg: Settings, app_id: str) -> None:
-    """Check that the job's lineage was recorded and loaded into gov.lineage.
+    """Check that the job's lineage was recorded and loaded into uber_data_governance.lineage.
 
     Loads the OpenLineage event files in a separate process (a fresh JVM without the
-    listener), then looks for an edge from the job into gov.platform_check.
+    listener), then looks for an edge from the job into uber_data_governance.platform_check.
 
     Args:
         cfg: Project settings.
@@ -202,12 +208,12 @@ def check_lineage(cfg: Settings, app_id: str) -> None:
     if load.returncode != 0:
         record("observed lineage", False, f"lineage load failed: {load.stderr.strip()[-300:]}")
         return
-    rows = hs2(cfg, "superset", f"SELECT level, source, target FROM gov.lineage WHERE spark_app_id = '{app_id}' "
+    rows = hs2(cfg, "superset", f"SELECT level, source, target FROM uber_data_governance.lineage WHERE spark_app_id = '{app_id}' "
                                 f"AND (target = '{TABLE}' OR target LIKE '{TABLE}.%')")
     writers = sorted({src for level, src, _ in rows if level == "dataset"})
     columns = sum(level == "column" for level, _, _ in rows)
     detail = f"{columns} column edges" if columns else "no column edges (rows built in Spark, no input dataset)"
-    record("observed lineage (gov.lineage)", bool(writers),
+    record("observed lineage (uber_data_governance.lineage)", bool(writers),
            f"{writers[0].split('.', 1)[-1]} -> {TABLE}; {detail}" if writers
            else f"no edge into {TABLE} for app {app_id}")
 
@@ -232,7 +238,8 @@ def main() -> int:
     if not spark.catalog.tableExists(TABLE):
         record("governed tables", False, f"{TABLE} missing; run: make governance-apply")
         return 1
-    run_id, per_host = run_cluster_job(spark)
+    run_id, per_host = run_cluster_job(spark, len(alive_workers(cfg.master_ui_url)))
+    snapshot_workers(spark, cfg)
     record("cluster job wrote Hive table", bool(per_host), ", ".join(f"{h}: {n} tasks" for h, n in sorted(per_host.items())))
     app_id = spark.sparkContext.applicationId
     spark.stop()  # flushes the remaining lineage events

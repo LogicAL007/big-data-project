@@ -5,12 +5,11 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from uber_nyc.constants import DATA_SET_DB, GOVERNANCE_DB
+
 ZONES = {
-    "bronze": "Raw data exactly as received (immutable)",
-    "silver": "Validated and conformed data",
-    "gold": "Aggregated, published data products",
-    "quarantine": "Rows rejected by data-quality rules, with reason codes",
-    "gov": "Governance metadata: audit, provenance, catalog, data quality",
+    DATA_SET_DB: "Cleaned Uber NYC pickups (replayed as simulated live data) and rejected events",
+    GOVERNANCE_DB: "Governance metadata: audit, cluster state, stream metrics, catalog, lineage",
 }
 ROLES = ("engineer", "analyst", "viewer")
 CLASSIFICATIONS = ("public", "internal", "sensitive:location")  # increasing sensitivity

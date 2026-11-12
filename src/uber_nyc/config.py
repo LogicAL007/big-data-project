@@ -190,5 +190,8 @@ def get_settings() -> Settings:
         daemon_log_dir=env_path("SPARK_DAEMON_LOG_DIR"),
         lineage_dir=env_path("LINEAGE_DIR"),
         data_dir=env_path("DATA_DIR"),
+        raw_data_dir=env_path("RAW_DATA_DIR"),
+        stream_checkpoint_dir=env("STREAM_CHECKPOINT_DIR"),
+        stream_trigger_seconds=int(env("STREAM_TRIGGER_SECONDS", "10")),
         compose_file=env_path("PLATFORM_COMPOSE_FILE"),
     )

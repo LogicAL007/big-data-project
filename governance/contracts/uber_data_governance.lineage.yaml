@@ -1,6 +1,6 @@
-dataset: gov.lineage
+dataset: uber_data_governance.lineage
 kind: table
-zone: gov
+zone: uber_data_governance
 owner: platform
 description: >-
   Observed lineage as an edge list. The OpenLineage listener on every Spark driver records what
@@ -17,7 +17,7 @@ partitioned_by:
   - {name: event_date, type: date, description: Local date of the event (America/New_York)}
 columns:
   - {name: event_time, type: timestamp, nullable: false, description: Time of the latest event for this job in the run}
-  - {name: spark_app_id, type: string, description: Spark application ID (joins gov.job_runs.spark_app_id)}
+  - {name: spark_app_id, type: string, description: Spark application ID (joins uber_data_governance.job_runs.spark_app_id)}
   - {name: run_id, type: string, nullable: false, description: OpenLineage run ID of the Spark application}
   - {name: job, type: string, nullable: false, description: "OpenLineage job: <app>.<operation>.<target>"}
   - {name: status, type: string, description: "Latest event type for the job: START, RUNNING, COMPLETE, FAIL or ABORT"}

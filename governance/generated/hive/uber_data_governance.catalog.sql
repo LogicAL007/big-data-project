@@ -1,4 +1,4 @@
-CREATE EXTERNAL TABLE IF NOT EXISTS gov.catalog (
+CREATE EXTERNAL TABLE IF NOT EXISTS uber_data_governance.catalog (
   `dataset` STRING COMMENT '',
   `kind` STRING COMMENT 'table or stream',
   `zone` STRING COMMENT '',
@@ -19,11 +19,11 @@ CREATE EXTERNAL TABLE IF NOT EXISTS gov.catalog (
 )
 COMMENT 'Data catalog generated from the contracts.'
 STORED AS PARQUET
-LOCATION '/lake/gov/catalog'
+LOCATION '/lake/uber_data_governance/catalog'
 TBLPROPERTIES (
   'governed'='true',
-  'contract'='gov.catalog.yaml',
-  'contract_sha256'='eee92ba1f2e7e77cc468f761f0b9270a966a44784eed22a9feec44e2b72ee22d',
+  'contract'='uber_data_governance.catalog.yaml',
+  'contract_sha256'='55fe57c88043c5c8537e1176d6ca340acc05c8a693474b7d1d1d7908927a767d',
   'data_owner'='platform',
   'classification'='public',
   'sensitive_columns'='',

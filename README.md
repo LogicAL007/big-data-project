@@ -2,7 +2,7 @@
 
 COMP-5012 final project: a multi-machine PySpark cluster that processes NYC Uber pickups (plus taxi trips,
 weather, holidays and live city feeds) to demonstrate the 5 Vs of big data, with governance on top.
-Full plan: [docs/project-plan.pdf](docs/project-plan.pdf).
+Full plan: [docs/project-plan.pdf](docs/project-plan.pdf). Architecture diagram: [docs/architecture.excalidraw](docs/architecture.excalidraw) (open at excalidraw.com or in VS Code's Excalidraw extension).
 
 | Phase | What | State |
 |---|---|---|
@@ -56,10 +56,12 @@ How it connects:
 make platform-up       # Docker services; generates the Superset password into .env
 make governance-apply  # lake zones, tables, roles, Kafka topics, schemas, catalog
 make check-platform    # Phase 3 gate
+make dashboards        # Superset dashboards (defined in src/uber_nyc/dashboards)
 ```
 
 `make platform-urls` lists the UIs. Superset is at `http://MASTER_IP:8088`: user `admin`, password
-`SUPERSET_ADMIN_PASSWORD` in `.env`. Teammates check their access with
+`SUPERSET_ADMIN_PASSWORD` in `.env`. The "Cluster and governance" dashboard is at
+`http://MASTER_IP:8088/superset/dashboard/cluster-governance/`. Teammates check their access with
 `make check-ports PORTS="8020 9866 9083 9094 8085"`.
 
 ## Settings
@@ -114,12 +116,13 @@ Makefile, pyproject.toml, requirements.*   build and run
 .env.example, config/project.env           settings (dotenv)
 docker/                                    Docker Compose file and images for the data platform
 governance/                                data contracts (YAML), roles.sql, generated DDL and schemas
-docs/                                      project plan and course documents
+docs/                                      project plan, architecture.excalidraw, course documents
 src/uber_nyc/                              all Python code (python -m uber_nyc)
 ├── cli.py, config.py, constants.py        command line, settings loader, shared constants
 ├── models/                                data models: Settings, Contract, JobRun, FeedCheck
 ├── spark/                                 SparkSession builder, standalone master/worker daemons
 ├── docker/                                start, stop and relocate the data platform
 ├── governance/                            contracts, apply to platform, audit trail, lineage
+├── dashboards/                            Superset dashboards as code (make dashboards)
 └── checks/                                cluster gate, platform gate, ports, data feeds
 ```

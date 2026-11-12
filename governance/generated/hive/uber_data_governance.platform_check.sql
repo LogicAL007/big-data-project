@@ -1,4 +1,4 @@
-CREATE EXTERNAL TABLE IF NOT EXISTS gov.platform_check (
+CREATE EXTERNAL TABLE IF NOT EXISTS uber_data_governance.platform_check (
   `run_id` STRING COMMENT '',
   `partition_id` INT COMMENT '',
   `executor_host` STRING COMMENT 'Hostname of the worker that ran the task',
@@ -11,17 +11,17 @@ CREATE EXTERNAL TABLE IF NOT EXISTS gov.platform_check (
 COMMENT 'Cluster participation evidence. Every run of the platform check writes rows from tasks on every executor, so the table shows which machines wrote to the lake and when.'
 PARTITIONED BY (`run_date` DATE COMMENT '')
 STORED AS PARQUET
-LOCATION '/lake/gov/platform_check'
+LOCATION '/lake/uber_data_governance/platform_check'
 TBLPROPERTIES (
   'governed'='true',
-  'contract'='gov.platform_check.yaml',
-  'contract_sha256'='218e42ef3c42bb0a3e460a26bb29f7e6656684db751b63e6d653e44dbd5661ba',
+  'contract'='uber_data_governance.platform_check.yaml',
+  'contract_sha256'='1b7cb904904d82bc848eaf4900b345fafdb2cce18218a5b5b61f15dbd20a2921',
   'data_owner'='platform',
   'classification'='public',
   'sensitive_columns'='',
   'retention_days'='90',
   'freshness_sla_minutes'='',
   'readers'='engineer,analyst,viewer',
-  'source'='uber_nyc.checks.data_platform',
+  'source'='uber_nyc.checks.data_platform (make check-platform)',
   'license'='n/a'
 );

@@ -1,0 +1,27 @@
+dataset: uber_data_governance.cluster_workers
+kind: table
+zone: uber_data_governance
+owner: platform
+description: >-
+  Snapshots of the workers registered with the Spark master, taken while jobs run (every
+  minute by make stream, and by make check-platform), so dashboards show the live cluster.
+source:
+  name: Spark master JSON API
+  license: n/a
+classification: public
+retention_days: 30
+access: {read: [engineer, analyst, viewer]}
+partitioned_by:
+  - {name: snapshot_date, type: date, description: Local date of the snapshot (America/New_York)}
+columns:
+  - {name: snapshot_at, type: timestamp, nullable: false, description: When the snapshot was taken}
+  - {name: worker_id, type: string, nullable: false, description: Spark worker id}
+  - {name: worker_ip, type: string, description: Address the worker registered under}
+  - {name: state, type: string, description: "ALIVE, DEAD or DECOMMISSIONED"}
+  - {name: cores, type: int, description: Cores the worker offers}
+  - {name: cores_used, type: int, description: Cores in use by executors}
+  - {name: memory_mb, type: int, description: Memory the worker offers}
+  - {name: memory_used_mb, type: int, description: Memory in use by executors}
+  - {name: last_heartbeat, type: timestamp, description: Last heartbeat the master received}
+quality:
+  - {rule: accepted_values, column: state, values: [ALIVE, DEAD, DECOMMISSIONED, UNKNOWN]}
