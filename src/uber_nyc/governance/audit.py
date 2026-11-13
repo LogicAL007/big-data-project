@@ -11,6 +11,7 @@ from pyspark.sql import SparkSession
 from uber_nyc.config import REPO_ROOT
 from uber_nyc.constants import GOVERNANCE_DB, NYC_TZ
 from uber_nyc.models.job_run import JobRun
+from uber_nyc.spark.session import get_spark
 
 AUDIT_TABLE = f"{GOVERNANCE_DB}.job_runs"
 
@@ -50,18 +51,52 @@ def _executor_hosts(spark: SparkSession) -> int:
     return len({i.host() for i in infos if (i.host(), i.port()) != driver}) or 1
 
 
+def spark_stopped(spark: SparkSession) -> bool:
+    """Tell whether the session's SparkContext has stopped.
+
+    The Spark master stops an application when someone clicks "kill" on its web UI or the
+    driver loses the cluster. Every later call on that session fails, so callers check this
+    to report the real cause instead of the follow-on Java errors.
+
+    Args:
+        spark: Session to check.
+
+    Returns:
+        True if the session can no longer run anything.
+    """
+    jsc = spark.sparkContext._jsc
+    return jsc is None or jsc.sc().isStopped()
+
+
+def _append(spark: SparkSession, row: dict[str, object]) -> None:
+    """Insert one row into the audit table, in the table's column order and types.
+
+    Args:
+        spark: Live session with Hive support.
+        row: Values keyed by column name, including the run_date partition.
+    """
+    target = spark.table(AUDIT_TABLE)
+    spark.createDataFrame([tuple(row[c] for c in target.columns)], target.schema) \
+        .coalesce(1).write.insertInto(AUDIT_TABLE)
+
+
 def write_run(spark: SparkSession, run: JobRun) -> None:
-    """Append one finished run to uber_data_governance.job_runs.
+    """Append one row for a run to uber_data_governance.job_runs.
 
     Adds the git state, Spark application id, number of worker machines and the OS user who
-    launched the driver; a finished run also gets its finish time and duration. Column order
-    and types come from the governed table. A run is written twice, as RUNNING when it starts
-    and with its final status when it ends, so readers take the latest row per run_id.
+    launched the driver; a finished run also gets its finish time and duration. A run is
+    written twice, as RUNNING when it starts and with its final status when it ends, so
+    readers take the latest row per run_id. If the cluster already stopped the session (the
+    app was killed from the master UI), the final row is written with a short-lived local
+    session and the application id and host count remembered from the earlier row.
 
     Args:
         spark: Session with Hive support.
         run: The run, RUNNING or finished.
     """
+    stopped = spark_stopped(spark)
+    if not stopped:
+        run.spark_app_id, run.executor_hosts = spark.sparkContext.applicationId, _executor_hosts(spark)
     finished = None if run.status == "RUNNING" else datetime.now(NYC_TZ)
     sha, dirty = git_state()
     row = {
@@ -70,12 +105,20 @@ def write_run(spark: SparkSession, run: JobRun) -> None:
         "duration_s": (finished - run.started_at).total_seconds() if finished else None,
         "inputs": run.inputs, "outputs": run.outputs,
         "rows_in": run.rows_in, "rows_out": run.rows_out, "rows_rejected": run.rows_rejected,
-        "spark_app_id": spark.sparkContext.applicationId, "executor_hosts": _executor_hosts(spark),
+        "spark_app_id": run.spark_app_id, "executor_hosts": run.executor_hosts,
         "submitted_by": getpass.getuser(), "error": run.error, "run_date": run.started_at.date(),
     }
-    target = spark.table(AUDIT_TABLE)
-    spark.createDataFrame([tuple(row[c] for c in target.columns)], target.schema) \
-        .coalesce(1).write.insertInto(AUDIT_TABLE)
+    if not stopped:
+        _append(spark, row)
+        return
+    print(f"The cluster stopped {run.spark_app_id}; recording run {run.run_id} with a local session...")
+    spark.stop()
+    local = get_spark("audit", master="local[1]", ship_code=False, lineage=False,
+                      conf={"spark.ui.enabled": "false"})
+    try:
+        _append(local, row)
+    finally:
+        local.stop()
 
 
 @contextmanager

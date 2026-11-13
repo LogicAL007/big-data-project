@@ -25,6 +25,9 @@ class JobRun:
         started_at: Start time, timezone-aware so Spark stores the correct instant.
         status: RUNNING, then SUCCESS or FAILED.
         error: Exception type and message when the run failed.
+        spark_app_id: Spark application id, remembered from the last row written while the
+            session was alive.
+        executor_hosts: Worker machines that ran executors, remembered the same way.
     """
 
     job: str
@@ -37,3 +40,5 @@ class JobRun:
     started_at: datetime = field(default_factory=lambda: datetime.now(NYC_TZ))
     status: str = "RUNNING"
     error: str | None = None
+    spark_app_id: str | None = None
+    executor_hosts: int | None = None

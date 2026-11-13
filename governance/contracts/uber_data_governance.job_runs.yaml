@@ -2,7 +2,9 @@ dataset: uber_data_governance.job_runs
 kind: table
 zone: uber_data_governance
 owner: platform
-description: Audit trail. One row per Spark job run, written by uber_nyc.governance.audit.audited_run.
+description: >-
+  Audit trail of Spark job runs, written by uber_nyc.governance.audit.audited_run. Each run has a RUNNING row
+  from its start and a SUCCESS or FAILED row from its end; read the latest row per run_id.
 source: {name: internal, license: n/a}
 classification: internal
 retention_days: 365
@@ -12,7 +14,7 @@ partitioned_by:
 columns:
   - {name: run_id, type: string, nullable: false, description: UUID of the run}
   - {name: job, type: string, nullable: false, description: "Job module name, e.g. 01_ingest_volume"}
-  - {name: status, type: string, nullable: false, description: SUCCESS or FAILED}
+  - {name: status, type: string, nullable: false, description: "RUNNING when the job starts, then SUCCESS or FAILED"}
   - {name: git_sha, type: string, description: Commit of the code that ran}
   - {name: git_dirty, type: boolean, description: True if the working tree had uncommitted changes}
   - {name: started_at, type: timestamp, nullable: false}
@@ -22,12 +24,12 @@ columns:
   - {name: outputs, type: array<string>, description: Datasets written}
   - {name: rows_in, type: bigint}
   - {name: rows_out, type: bigint}
-  - {name: rows_rejected, type: bigint, description: Rows sent to quarantine or the DLQ}
+  - {name: rows_rejected, type: bigint, description: Rows rejected by the quality rules or sent to the DLQ}
   - {name: spark_app_id, type: string}
   - {name: executor_hosts, type: int, description: Distinct worker machines that ran tasks}
   - {name: submitted_by, type: string, description: OS user who launched the driver}
   - {name: error, type: string, description: Exception summary when status is FAILED}
 quality:
   - {rule: not_null, columns: [run_id, job, status, started_at]}
-  - {rule: unique, columns: [run_id]}
-  - {rule: accepted_values, column: status, values: [SUCCESS, FAILED]}
+  - {rule: unique, columns: [run_id, status]}
+  - {rule: accepted_values, column: status, values: [RUNNING, SUCCESS, FAILED]}

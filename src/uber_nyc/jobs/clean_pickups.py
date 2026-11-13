@@ -17,7 +17,7 @@ from pyspark.sql.avro.functions import from_avro
 from uber_nyc.config import get_settings
 from uber_nyc.constants import DATA_SET_DB, GOVERNANCE_DB, NYC_TZ
 from uber_nyc.governance import lineage
-from uber_nyc.governance.audit import audited_run
+from uber_nyc.governance.audit import audited_run, spark_stopped
 from uber_nyc.governance.cluster_state import snapshot_workers
 from uber_nyc.governance.contracts import GENERATED
 from uber_nyc.governance.quality import failure_reason, load_rules
@@ -260,6 +260,10 @@ def main() -> int:
 
     Returns:
         0 after a clean stop.
+
+    Raises:
+        RuntimeError: The Spark master stopped the application (killed from its web UI); the
+            run is recorded as FAILED with this message.
     """
     ap = argparse.ArgumentParser(description="Clean replayed Uber pickups from Kafka into uber_nyc_data_set.")
     ap.add_argument("--max-per-batch", type=int, default=50_000, help="most events per micro-batch")
@@ -285,6 +289,9 @@ def main() -> int:
             while not query.awaitTermination(HOUSEKEEPING_SECONDS):
                 cleaner.housekeeping()
         except (KeyboardInterrupt, Py4JError):  # Ctrl+C can surface as either
+            if spark_stopped(spark):
+                raise RuntimeError("The Spark master stopped this application (killed from its web UI, "
+                                   "or the driver lost the cluster). Run `make stream` to resume.") from None
             print("Stopping the stream...")
             query.stop()
         run.rows_in, run.rows_out, run.rows_rejected = cleaner.rows_in, cleaner.rows_valid, cleaner.rows_rejected
