@@ -164,13 +164,15 @@
       {
         "rule": "unique",
         "columns": [
-          "run_id"
+          "run_id",
+          "status"
         ]
       },
       {
         "rule": "accepted_values",
         "column": "status",
         "values": [
+          "RUNNING",
           "SUCCESS",
           "FAILED"
         ]

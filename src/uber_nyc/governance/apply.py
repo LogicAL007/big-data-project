@@ -9,6 +9,7 @@ from confluent_kafka.schema_registry import Schema, SchemaRegistryClient
 from pyhive import hive
 from pyspark.sql import SparkSession
 
+from uber_nyc.constants import GOVERNANCE_DB
 from uber_nyc.governance.contracts import (
     ROLES_SQL,
     TYPES,
@@ -21,11 +22,9 @@ from uber_nyc.governance.contracts import (
     hive_string,
     sql_statements,
 )
-from uber_nyc.constants import GOVERNANCE_DB
 from uber_nyc.models.contract import ZONES, Contract
 from uber_nyc.models.settings import Settings
 from uber_nyc.spark.session import get_spark
-
 
 CATALOG_TABLE = f"{GOVERNANCE_DB}.catalog"
 
